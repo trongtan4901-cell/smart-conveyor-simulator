@@ -3,162 +3,160 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Smart Conveyor Simulator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Conveyor PLC Lab</title>
 <style>
 *{box-sizing:border-box}
-body{
-  margin:0;background:#15191f;color:#e8edf4;
-  font-family:Arial,sans-serif;text-align:center
-}
-header{padding:20px;color:#00d084}
-main{max-width:700px;margin:auto;padding:12px}
-.panel{
-  background:#222832;border-radius:14px;
-  padding:16px;margin:14px 0
-}
-.belt{
-  height:42px;background:repeating-linear-gradient(
-    90deg,#555 0 20px,#30343b 20px 40px);
-  border:3px solid #858b94;border-radius:5px;
-  position:relative;margin:15px 0
-}
-.belt:before,.belt:after{
-  content:"";position:absolute;top:-7px;
-  width:10px;height:48px;background:#999
-}
-.belt:before{left:-8px}.belt:after{right:-8px}
-.item{
-  position:absolute;top:4px;left:0;
-  width:28px;height:28px;background:#ffb02e;
-  border:2px solid #ffe0a0;border-radius:4px
-}
-.sensor{
-  display:inline-block;padding:8px 12px;
-  margin:5px;background:#343b46;border-radius:8px
-}
-.on{color:#00e49a}.off{color:#aaa}
-button{
-  padding:12px 18px;margin:5px;border:0;
-  border-radius:9px;font-size:16px;font-weight:bold
-}
-.start{background:#00c987}.stop{background:#f04452;color:white}
-.reset{background:#468bff;color:white}
-.auto{background:#9c6bff;color:white}
-#log{
-  text-align:left;background:#11151a;padding:12px;
-  border-radius:8px;height:130px;overflow:auto;
-  font-size:13px;color:#b9c6d6
-}
+body{margin:0;background:#15191f;color:#eee;font-family:Arial}
+header{text-align:center;padding:20px;color:#00d084}
+main{max-width:800px;margin:auto;padding:12px}
+.panel{background:#232a34;padding:16px;border-radius:12px;margin:14px 0}
+button{padding:12px;margin:5px;border:0;border-radius:8px;font-weight:bold}
+.start{background:#00c987}.stop{background:#e44;color:white}
+.sensor{background:#455166;color:white}
+.reset{background:#4389ff;color:white}
+.ladder{background:#10151c;padding:12px;border-radius:8px;font-family:monospace}
+.rung{padding:12px;border-bottom:1px solid #333}
+.on{color:#00e49a}.off{color:#8993a2}
+.motor{padding:10px;margin:8px 0;background:#303947;border-radius:8px}
+.running{border:2px solid #00d084;color:#00e49a}
+h2{color:#7dc9ff}
 small{color:#9ba8b8}
 </style>
 </head>
 <body>
 <header>
-<h1>Smart Conveyor Simulator</h1>
-<p>Industrial Electronics Learning Project</p>
+<h1>Smart Conveyor PLC Lab</h1>
+<p>Industrial Control Logic Simulator v0.3</p>
 </header>
 <main>
 <div class="panel">
-<h2>Conveyor System BT1–BT4</h2>
-<div id="belts"></div>
-<div id="sensors"></div>
-<p id="status">SYSTEM STOPPED</p>
+<h2>Control Panel</h2>
 <button class="start" onclick="start()">START</button>
 <button class="stop" onclick="stop()">STOP</button>
 <button class="reset" onclick="reset()">RESET</button>
-<button class="auto" onclick="toggleAuto()">AUTO MODE</button>
-<p><small>Auto: BT1 đưa vật đến L1, BT2 chuyển đến L2,
-BT3 chuyển đến L3, BT4 đưa vật ra ngoài.</small></p>
+<p id="status" class="off">PLC: STOPPED</p>
 </div>
+
 <div class="panel">
-<h3>System Monitor</h3>
-<div id="log">System initialized.</div>
+<h2>Input Sensors</h2>
+<p>Nhấn để mô phỏng cảm biến tác động.</p>
+<button class="sensor" id="bL1" onclick="toggleSensor(0)">L1 OFF</button>
+<button class="sensor" id="bL2" onclick="toggleSensor(1)">L2 OFF</button>
+<button class="sensor" id="bL3" onclick="toggleSensor(2)">L3 OFF</button>
+</div>
+
+<div class="panel">
+<h2>Relay & Motor Outputs</h2>
+<div id="motors"></div>
+</div>
+
+<div class="panel">
+<h2>Ladder Logic</h2>
+<div class="ladder" id="ladder"></div>
+<small>Green = logic true / relay energized</small>
+</div>
+
+<div class="panel">
+<h2>PLC Monitor</h2>
+<div id="log">PLC initialized.</div>
 </div>
 </main>
-<script>
-const beltNames=["BT1","BT2","BT3","BT4"];
-const sensorNames=["L1","L2","L3"];
-let running=false,autoMode=false;
-let position=0,stage=0,lastTime=0;
-let sensorState=[false,false,false];
-let speeds=[0,0,0,0];
-const belts=document.getElementById("belts");
-const sensors=document.getElementById("sensors");
 
-beltNames.forEach((name,i)=>{
-  belts.innerHTML+=`
-  <h3>${name}</h3>
-  <div class="belt" id="belt${i}">
-  <div class="item" id="item${i}"></div></div>`;
-});
-sensorNames.forEach((name,i)=>{
-  sensors.innerHTML+=
-  `<span class="sensor" id="sensor${i}">${name}: OFF</span>`;
-});
+<script>
+let plc=false;
+let sensors=[false,false,false];
+let motors=[false,false,false,false];
+let memory=false;
 
 function log(msg){
-  const box=document.getElementById("log");
-  box.innerHTML=msg+"<br>"+box.innerHTML;
+ document.getElementById("log").innerHTML=
+ msg+"<br>"+document.getElementById("log").innerHTML;
 }
+
 function start(){
-  running=true;
-  speeds=autoMode?[1,0,0,0]:[1,1,1,1];
-  document.getElementById("status").innerText="SYSTEM RUNNING";
-  log("System started.");
+ plc=true;
+ memory=true;
+ update();
+ log("START pressed: M0 latch ON");
 }
+
 function stop(){
-  running=false;speeds=[0,0,0,0];
-  document.getElementById("status").innerText="SYSTEM STOPPED";
-  log("Emergency stop activated.");
+ plc=false;
+ memory=false;
+ update();
+ log("STOP pressed: M0 latch OFF");
 }
+
 function reset(){
-  stop();position=0;stage=0;
-  sensorState=[false,false,false];
-  render();
-  log("System reset.");
+ plc=false;
+ memory=false;
+ sensors=[false,false,false];
+ update();
+ log("System reset");
 }
-function toggleAuto(){
-  autoMode=!autoMode;
-  document.getElementById("status").innerText=
-  autoMode?"AUTO MODE":"MANUAL MODE";
-  log(autoMode?"Auto mode enabled.":"Manual mode enabled.");
+
+function toggleSensor(i){
+ sensors[i]=!sensors[i];
+ update();
+ log("Sensor L"+(i+1)+" = "+(sensors[i]?"ON":"OFF"));
 }
-function render(){
-  beltNames.forEach((n,i)=>{
-    document.getElementById("item"+i).style.left=
-    Math.min(position,270)+"px";
-  });
-  sensorNames.forEach((n,i)=>{
-    const el=document.getElementById("sensor"+i);
-    el.innerText=n+": "+(sensorState[i]?"ON":"OFF");
-    el.style.color=sensorState[i]?"#00e49a":"#aaa";
-  });
+
+function update(){
+ plc=memory;
+
+ motors=[
+  plc&&!sensors[0],
+  plc&&sensors[0]&&!sensors[1],
+  plc&&sensors[1]&&!sensors[2],
+  plc&&sensors[2]
+ ];
+
+ document.getElementById("status").innerText=
+ "PLC: "+(plc?"RUNNING":"STOPPED");
+ document.getElementById("status").className=
+ plc?"on":"off";
+
+ sensors.forEach((s,i)=>{
+  document.getElementById("bL"+(i+1)).innerText=
+  "L"+(i+1)+" "+(s?"ON":"OFF");
+ });
+
+ document.getElementById("motors").innerHTML=
+ motors.map((m,i)=>`
+ <div class="motor ${m?"running":""}">
+ BT${i+1} | Relay K${i+1} |
+ Motor ${m?"RUNNING":"STOPPED"}
+ </div>`).join("");
+
+ document.getElementById("ladder").innerHTML=`
+ <div class="rung">
+ Rung 1: [STOP NC] [START NO] → (M0)
+ <span class="${memory?"on":"off"}">
+ ${memory?"TRUE":"FALSE"}</span>
+ </div>
+ <div class="rung">
+ Rung 2: [M0] [/L1] → (K1)
+ <span class="${motors[0]?"on":"off"}">
+ ${motors[0]?"TRUE":"FALSE"}</span>
+ </div>
+ <div class="rung">
+ Rung 3: [M0] [L1] [/L2] → (K2)
+ <span class="${motors[1]?"on":"off"}">
+ ${motors[1]?"TRUE":"FALSE"}</span>
+ </div>
+ <div class="rung">
+ Rung 4: [M0] [L2] [/L3] → (K3)
+ <span class="${motors[2]?"on":"off"}">
+ ${motors[2]?"TRUE":"FALSE"}</span>
+ </div>
+ <div class="rung">
+ Rung 5: [M0] [L3] → (K4)
+ <span class="${motors[3]?"on":"off"}">
+ ${motors[3]?"TRUE":"FALSE"}</span>
+ </div>`;
 }
-function update(time){
-  if(running){
-    position+=0.06*(time-lastTime);
-    if(position>270){
-      position=0;
-      stage=(stage+1)%4;
-      log("Object transferred to stage "+(stage+1));
-    }
-    sensorState=[
-      position>80&&position<100,
-      position>160&&position<180,
-      position>230&&position<250
-    ];
-    if(autoMode){
-      speeds=[0,0,0,0];
-      speeds[stage]=1;
-    }
-  }
-  lastTime=time;
-  render();
-  requestAnimationFrame(update);
-}
-render();
-requestAnimationFrame(update);
+update();
 </script>
 </body>
 </html>
