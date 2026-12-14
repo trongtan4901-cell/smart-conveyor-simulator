@@ -1,117 +1,42 @@
-// Smart Conveyor Simulator 1.0 — browser-only educational PLC logic
+/* PLC Lab V2: scan-driven, product-aware educational conveyor model */
 "use strict";
-const state = {
-  running:false, auto:false, fault:false, sensors:[false,false,false],
-  motors:[false,false,false,false], memory:false, position:0, stage:0,
-  cycles:0, sensorEvents:0, startedAt:null, elapsed:0, lastFrame:0,
-  manualSensors:false
-};
-const $ = id => document.getElementById(id);
-const names=["BT1 Feed","BT2 Transfer A","BT3 Transfer B","BT4 Discharge"];
-const inputs=["L1","L2","L3"];
-function log(message){
-  const time=new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
-  const entry=document.createElement("div");entry.className="log-entry";
-  const t=document.createElement("time");t.textContent=time;
-  const s=document.createElement("span");s.textContent=message;
-  entry.append(t,s);$("eventLog").prepend(entry);
+(() => {
+const $=id=>document.getElementById(id), belts=["BT1 Feed","BT2 Transfer A","BT3 Transfer B","BT4 Discharge"];
+const S={mode:"AUTO",run:false,estop:false,fault:false,inputs:[false,false,false],outputs:[false,false,false,false],mem:{M0_0:false,M0_1:false},products:[],id:1,scans:0,sensorEvents:0,done:0,faults:0,runtime:0,logs:[],prev:[false,false,false],manual:[false,false,false,false],jam:[0,0,0]};
+const maxProducts=8,maxLogs=250,speed=.22;
+function log(msg,type=""){S.logs.unshift({t:new Date().toLocaleTimeString("vi-VN"),msg,type});S.logs=S.logs.slice(0,maxLogs);drawLogs();}
+function commandStart(){if(S.estop||S.fault){log("START rejected: safety/fault latch active. RESET first.","warn");return;}S.run=true;S.mem.M0_0=true;log("START accepted; M0.0 sealed ON.");scan();}
+function commandStop(){S.run=false;S.mem.M0_0=false;S.manual.fill(false);log("STOP: run memory cleared; outputs drop on PLC scan.");scan();}
+function estop(){S.estop=true;S.fault=true;S.run=false;S.mem.M0_0=false;S.manual.fill(false);S.faults++;log("EMERGENCY STOP: latched; all outputs forced OFF.","fault");scan();}
+function reset(){S.run=false;S.mem.M0_0=false;S.estop=false;S.fault=false;S.inputs.fill(false);S.products=[];S.manual.fill(false);S.jam.fill(0);S.prev.fill(false);log("RESET: cleared latch/input/product state. Remains STOPPED.");scan();}
+function mode(){S.mode=S.mode==="AUTO"?"MANUAL":"AUTO";S.inputs.fill(false);S.manual.fill(false);log("Mode changed to "+S.mode);scan();}
+function add(){if(S.products.length>=maxProducts){log("Line capacity reached; product rejected.","warn");return;}if(S.products.some(p=>p.b===0&&p.x<.22)){log("BT1 entry occupied; product injection rejected.","warn");return;}S.products.push({id:S.id++,b:0,x:0});log("Product #"+(S.id-1)+" entered BT1.");scan();}
+function sensor(i){if(S.mode!=="MANUAL"){log("AUTO sensors are position-derived; manual toggle blocked.","warn");return;}S.inputs[i]=!S.inputs[i];log(`I0.${i} ${S.inputs[i]?"ON":"OFF"}`);scan();}
+function motor(i){if(S.mode!=="MANUAL"){log("Motor jog is MANUAL-only.","warn");return;}if(S.estop||S.fault){log("Motor request rejected by safety latch.","warn");return;}S.manual[i]=!S.manual[i];log(`${belts[i]} request ${S.manual[i]?"ON":"OFF"}`);scan();}
+function sensors(){return S.mode==="MANUAL"?S.inputs.slice():[0,1,2].map(i=>S.products.some(p=>p.b===i&&p.x>=.96));}
+function logic(inp){const permit=!S.estop&&!S.fault,run=S.mem.M0_0&&permit,free=[0,1,2,3].map(b=>!S.products.some(p=>p.b===b&&p.x<.94));let q=[run,run&&(S.mode==="MANUAL"?S.manual[1]:inp[0]&&free[1]),run&&(S.mode==="MANUAL"?S.manual[2]:inp[1]&&free[2]),run&&(S.mode==="MANUAL"?S.manual[3]:inp[2]&&free[3])];if(S.mode==="MANUAL")q=S.manual.map(v=>run&&v);if(S.mode==="AUTO"&&inp[0]&&!free[1])q[0]=false;return {run,free,q};}
+function scan(){const inp=sensors();S.inputs=inp;S.mem.M0_0=S.run&&!S.estop&&!S.fault;S.mem.M0_1=S.products.length>0;const l=logic(inp);S.outputs=S.estop||S.fault?[false,false,false,false]:l.q;inp.forEach((v,i)=>{if(v!==S.prev[i]){S.sensorEvents++;log(`L${i+1} I0.${i} ${v?"ON":"OFF"}`);S.prev[i]=v;}});S.scans++;S.rungs=[
+{n:"01",terms:[["STOP NC",true],["E-STOP NC",!S.estop],["FAULT NC",!S.fault],["M0.0",S.mem.M0_0]],coil:"M0.0",on:S.mem.M0_0},
+{n:"02",terms:[["M0.0",l.run],["BT1 AUTO/MAN",S.mode==="AUTO"||S.manual[0]]],coil:"Q0.0/K1",on:S.outputs[0]},
+{n:"03",terms:[["M0.0",l.run],["L1 NO",inp[0]],["BT2 FREE",l.free[1]]],coil:"Q0.1/K2",on:S.outputs[1]},
+{n:"04",terms:[["M0.0",l.run],["L2 NO",inp[1]],["BT3 FREE",l.free[2]]],coil:"Q0.2/K3",on:S.outputs[2]},
+{n:"05",terms:[["M0.0",l.run],["L3 NO",inp[2]],["BT4 FREE",l.free[3]]],coil:"Q0.3/K4",on:S.outputs[3]}];render();}
+function advance(dt){for(const p of S.products){if(!S.outputs[p.b])continue;p.x+=speed*dt;if(p.x>=1){if(p.b===3){S.done++;log(`Product #${p.id} discharged.`);p.remove=true;continue;}let next=p.b+1,occupied=S.products.some(o=>o.id!==p.id&&o.b===next&&o.x<.94);if(S.outputs[next]&&!occupied){p.b=next;p.x=0;S.jam[p.b]=0;log(`Product #${p.id} transferred to BT${p.b+1}.`);}else{p.x=.98;S.jam[p.b]+=dt;if(S.jam[p.b]>8&&!S.fault){S.fault=true;S.run=false;S.mem.M0_0=false;S.faults++;log(`JAM: product #${p.id} blocked at transfer >8s; outputs inhibited.`,"fault");}}}}S.products=S.products.filter(p=>!p.remove);}
+function render(){const active=S.outputs.filter(Boolean).length;$("plcLed").classList.toggle("on",S.run&&!S.fault);$("headerState").textContent=S.estop?"E-STOP LATCHED":S.fault?"FAULT LATCHED":S.run?"PLC RUNNING":"PLC STOPPED";$("systemStatus").textContent=S.estop?"E-STOP":S.fault?"FAULT":S.run?"RUNNING":"STOPPED";$("systemStatus").className=S.estop||S.fault?"fault":S.run?"running":"";$("statusDetail").textContent=S.mode+" · "+(S.run?"Run memory ON":"Awaiting command");$("processPill").textContent=S.fault?"FAULT":S.run?"RUNNING":"STOPPED";$("processPill").className="pill "+(S.fault?"pill-amber":S.run?"pill-green":"pill-gray");$("modeBtn").textContent="MODE: "+S.mode;
+$("sensorNote").textContent=S.mode==="AUTO"?"AUTO sensors derive from product positions; buttons disabled.":"MANUAL: buttons toggle virtual I0.x inputs.";
+document.querySelectorAll("[data-sensor]").forEach(b=>{let i=+b.dataset.sensor;b.classList.toggle("active",S.inputs[i]);b.disabled=S.mode!=="MANUAL";});S.inputs.forEach((v,i)=>$("pointL"+(i+1)).classList.toggle("active",v));
+for(let i=0;i<4;i++){$("belt"+(i+1)).classList.toggle("running",S.outputs[i]);let layer=$("products"+(i+1));if(layer)layer.innerHTML=S.products.filter(p=>p.b===i).map(p=>`<span class="workpiece" style="left:${p.x*92}%" title="Product #${p.id}"></span>`).join("");else $("piece"+(i+1)).style.left=(S.products.find(p=>p.b===i)?.x*92||0)+"%";}
+$("outputs").innerHTML=S.outputs.map((v,i)=>`<div class="output-row ${v?"on":""}"><span class="output-led"></span><b>Q0.${i}/K${i+1}</b><span>${belts[i]}</span><small>${v?"ON":"OFF"}</small></div>`).join("");$("outputCount").textContent=active+" / 4 ON";$("motorCount").textContent=active;$("cycleCount").textContent=String(S.scans).padStart(5,"0");$("sensorCount").textContent=S.sensorEvents;$("runtime").textContent=fmt(S.runtime);
+if(!$("productCount")){const metrics=$(".metrics-card");metrics.insertAdjacentHTML("beforeend",'<div class="metric"><span>Products completed</span><b id="productCount">0</b></div><div class="metric"><span>Fault count</span><b id="faultCount">0</b></div><div class="metric"><span>Mode</span><b id="modeMetric">AUTO</b></div><div class="metric"><span>Line products</span><b id="lineCount">0</b></div>');}
+$("productCount").textContent=S.done;$("faultCount").textContent=S.faults;$("modeMetric").textContent=S.mode;$("lineCount").textContent=S.products.length;
+$("ladder").innerHTML=(S.rungs||[]).map(r=>`<div class="rung"><span class="rung-no">${r.n}</span><div class="rung-body"><i class="rail"></i>${r.terms.map(t=>`<span class="contact ${t[1]?"true":""}">${t[0]}</span><i class="wire ${t[1]?"true":""}"></i>`).join("")}<span class="coil ${r.on?"true":""}">(${r.coil})</span><i class="rail"></i></div><span>${r.on?"TRUE":"FALSE"}</span></div>`).join("");
+if(!$("addProductBtn")){$("process-wrap")?.insertAdjacentHTML("afterend",'<button id="addProductBtn" class="btn btn-ghost">＋ ADD PRODUCT</button>');$("addProductBtn")?.addEventListener("click",add);}
+if(!$("manualMotors")){$("estopBtn").insertAdjacentHTML("afterend",'<div id="manualMotors"></div>');}
+$("manualMotors").innerHTML=S.mode==="MANUAL"?belts.map((b,i)=>`<button class="manual-motor ${S.manual[i]?"selected":""}" data-motor="${i}" ${S.estop||S.fault?"disabled":""}>${b}: ${S.manual[i]?"REQUEST ON":"REQUEST OFF"}</button>`).join(""):"";document.querySelectorAll("[data-motor]").forEach(b=>b.addEventListener("click",()=>motor(+b.dataset.motor)));
 }
-function start(){
-  if(state.fault){log("START rejected: fault active. Press RESET.");return;}
-  state.running=true;state.memory=true;state.startedAt=performance.now();
-  log("START command accepted. M0.0 latched ON.");render();
-}
-function stop(){
-  state.running=false;state.memory=false;state.motors=[false,false,false,false];
-  log("STOP command: run memory cleared.");render();
-}
-function emergency(){
-  state.running=false;state.memory=false;state.fault=true;
-  state.motors=[false,false,false,false];
-  log("EMERGENCY STOP: fault latched, all outputs OFF.");render();
-}
-function reset(){
-  state.running=false;state.memory=false;state.fault=false;
-  state.sensors=[false,false,false];state.motors=[false,false,false,false];
-  state.position=0;state.stage=0;state.elapsed=0;state.startedAt=null;
-  log("RESET: fault and input states cleared.");render();
-}
-function toggleSensor(i){
-  if(state.auto){log("Manual sensor ignored while AUTO mode is active.");return;}
-  state.sensors[i]=!state.sensors[i];state.sensorEvents++;
-  log(`${inputs[i]} input I0.${i} = ${state.sensors[i]?"ON":"OFF"}`);
-  render();
-}
-function toggleMode(){
-  state.auto=!state.auto;
-  state.sensors=[false,false,false];
-  log("Mode changed to "+(state.auto?"AUTO":"MANUAL")+".");
-  render();
-}
-// Educational interlock sequence: each stage motor is inhibited by its downstream sensor.
-function solveLogic(){
-  const run=state.running&&!state.fault;
-  state.motors=[
-    run&&!state.sensors[0],
-    run&&state.sensors[0]&&!state.sensors[1],
-    run&&state.sensors[1]&&!state.sensors[2],
-    run&&state.sensors[2]
-  ];
-}
-function render(){
-  solveLogic();
-  $("plcLed").classList.toggle("on",state.running&&!state.fault);
-  $("headerState").textContent=state.fault?"FAULT LATCHED":state.running?"PLC RUNNING":"PLC STOPPED";
-  $("systemStatus").textContent=state.fault?"FAULT":state.running?"RUNNING":"STOPPED";
-  $("systemStatus").className=state.fault?"fault":state.running?"running":"";
-  $("statusDetail").textContent=state.fault?"Emergency stop active":state.auto?"Automatic sequence selected":"Awaiting operator command";
-  $("processPill").textContent=state.fault?"FAULT":state.running?"RUNNING":"IDLE";
-  $("processPill").className="pill "+(state.fault?"pill-amber":state.running?"pill-green":"pill-gray");
-  $("modeBtn").textContent="AUTO MODE: "+(state.auto?"ON":"OFF");
-  document.querySelectorAll("[data-sensor]").forEach(btn=>{
-    const i=Number(btn.dataset.sensor);btn.classList.toggle("active",state.sensors[i]);
-  });
-  state.sensors.forEach((on,i)=>$("pointL"+(i+1)).classList.toggle("active",on));
-  $("outputs").innerHTML=state.motors.map((on,i)=>`<div class="output-row ${on?"on":""}"><span class="output-led"></span><b>Q0.${i} / K${i+1}</b><span>${names[i]}</span><small>${on?"ENERGIZED":"OFF"}</small></div>`).join("");
-  $("outputCount").textContent=state.motors.filter(Boolean).length+" / 4 ON";
-  $("motorCount").textContent=state.motors.filter(Boolean).length;
-  $("cycleCount").textContent=String(state.cycles).padStart(3,"0");
-  $("sensorCount").textContent=state.sensorEvents;
-  $("runtime").textContent=fmt(state.elapsed);
-  const rungData=[
-    {no:"01",contacts:[["STOP NC",!state.running],["START / M0.0",state.memory]],coil:"M0.0",on:state.memory},
-    {no:"02",contacts:[["M0.0",state.running],["L1 NC",!state.sensors[0]]],coil:"K1 / Q0.0",on:state.motors[0]},
-    {no:"03",contacts:[["M0.0",state.running],["L1 NO",state.sensors[0]],["L2 NC",!state.sensors[1]]],coil:"K2 / Q0.1",on:state.motors[1]},
-    {no:"04",contacts:[["M0.0",state.running],["L2 NO",state.sensors[1]],["L3 NC",!state.sensors[2]]],coil:"K3 / Q0.2",on:state.motors[2]},
-    {no:"05",contacts:[["M0.0",state.running],["L3 NO",state.sensors[2]]],coil:"K4 / Q0.3",on:state.motors[3]}
-  ];
-  $("ladder").innerHTML=rungData.map(r=>`<div class="rung"><span class="rung-no">${r.no}</span><div class="rung-body"><i class="rail"></i>${r.contacts.map(c=>`<span class="contact ${c[1]?"true":""}">${c[0]}</span><i class="wire ${c[1]?"true":""}"></i>`).join("")}<span class="coil ${r.on?"true":""}">(${r.coil})</span><i class="rail"></i></div><span class="${r.on?"on":"off"}">${r.on?"TRUE":"FALSE"}</span></div>`).join("");
-  state.motors.forEach((on,i)=>$("belt"+(i+1)).classList.toggle("running",on));
-}
-function fmt(seconds){const s=Math.floor(seconds),m=Math.floor(s/60);return String(m).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
-function tick(now){
-  if(state.lastFrame){
-    const dt=Math.min((now-state.lastFrame)/1000,.05);
-    if(state.running&&!state.fault){
-      state.elapsed+=dt;
-      if(state.auto){
-        state.position+=dt*90;
-        const p=state.position%400;
-        state.sensors=[p>85&&p<105,p>190&&p<210,p>295&&p<315];
-        if(state.position>=400){state.position=0;state.cycles++;log("Workpiece completed one virtual cycle.");}
-        // Animate workpiece across each conveyor as a single virtual line.
-        const x=Math.min(92,(p/400)*92);
-        [1,2,3,4].forEach((n,i)=>$("piece"+n).style.left=Math.max(4,Math.min(88,x+(i*3)))+"%");
-      }
-    }
-  }
-  state.lastFrame=now;render();requestAnimationFrame(tick);
-}
-$("startBtn").addEventListener("click",start);
-$("stopBtn").addEventListener("click",stop);
-$("estopBtn").addEventListener("click",emergency);
-$("resetBtn").addEventListener("click",reset);
-$("modeBtn").addEventListener("click",toggleMode);
-$("clearLog").addEventListener("click",()=>{$("eventLog").innerHTML="";log("Event history cleared.");});
-document.querySelectorAll("[data-sensor]").forEach(btn=>btn.addEventListener("click",()=>toggleSensor(Number(btn.dataset.sensor))));
-render();log("I/O map loaded. Virtual PLC ready.");requestAnimationFrame(tick);
+function drawLogs(){if($("eventLog"))$("eventLog").innerHTML=S.logs.map(e=>`<div class="log-entry ${e.type}"><time>${e.t}</time><span>${esc(e.msg)}</span></div>`).join("");}
+function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function fmt(x){let s=Math.floor(x);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
+$("startBtn").addEventListener("click",commandStart);$("stopBtn").addEventListener("click",commandStop);$("estopBtn").addEventListener("click",estop);$("resetBtn").addEventListener("click",reset);$("modeBtn").addEventListener("click",mode);$("clearLog").addEventListener("click",()=>{S.logs=[];log("Event history cleared.");});document.querySelectorAll("[data-sensor]").forEach(b=>b.addEventListener("click",()=>sensor(+b.dataset.sensor)));
+let last=performance.now();setInterval(scan,50);function frame(now){let dt=Math.min((now-last)/1000,.1);last=now;if(S.run&&!S.fault)S.runtime+=dt;advance(dt);render();requestAnimationFrame(frame);}log("V2 PLC scan-cycle simulator initialized.");scan();requestAnimationFrame(frame);
+})();

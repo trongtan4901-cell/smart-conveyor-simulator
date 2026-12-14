@@ -1,95 +1,57 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101722">
-<title>Smart Conveyor Simulator 1.0</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b111b">
+  <title>Smart Conveyor PLC Lab V2</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="brand-mark">SC</div><div><b>SMART CONVEYOR</b><small>PLC TRAINING LAB · VERSION 1.0</small></div></div>
-  <div class="top-status"><span id="plcLed" class="led"></span><span id="headerState">PLC OFFLINE</span><span class="version">v1.0</span></div>
+  <div class="brand"><span class="brand-icon">SC</span><div><b>SMART CONVEYOR</b><small>PLC TRAINING LAB · V2.0</small></div></div>
+  <div class="top-state"><span id="plcLed" class="led"></span><span id="headerState">PLC STOPPED</span><span class="version">V2.0</span></div>
 </header>
-<main>
-<section class="hero">
-  <div><p class="eyebrow">INDUSTRIAL AUTOMATION / VIRTUAL COMMISSIONING</p><h1>Conveyor Control<br><em>Simulation Lab</em></h1>
-  <p class="intro">Một phòng thực hành PLC mini ngay trên trình duyệt. Điều khiển hệ thống, tác động cảm biến, quan sát logic Ladder và trạng thái đầu ra theo thời gian thực.</p></div>
-  <div class="hero-art"><div class="orbit orbit1"></div><div class="orbit orbit2"></div><div class="chip"><span>PLC</span><b>LOGIC</b><small>24V DC · VIRTUAL</small></div><div class="signal s1">I0.0</div><div class="signal s2">I0.1</div><div class="signal s3">Q0.0</div></div>
-</section>
-<div class="toolbar">
-  <div class="toolbar-left"><span class="live-dot"></span><b>CONTROL DESK</b><span class="muted">/ Simulation mode</span></div>
-  <div class="toolbar-right"><button id="modeBtn" class="btn btn-ghost">AUTO MODE: OFF</button><button id="resetBtn" class="btn btn-ghost">↻ RESET</button></div>
-</div>
-<div class="layout">
-<section class="main-column">
-  <article class="card">
-    <div class="card-head"><div><span class="section-tag">01 / PROCESS VIEW</span><h2>Conveyor Line</h2></div><span class="pill pill-gray" id="processPill">IDLE</span></div>
-    <div class="process-wrap">
-      <div class="process-labels"><span>FEED</span><span>TRANSFER</span><span>EXIT</span></div>
-      <div class="line-machine">
-        <div class="conveyor" id="belt1"><div class="belt-track"></div><div class="rollers"></div><div class="workpiece" id="piece1"></div><span class="belt-name">BT1 · FEED</span></div>
-        <div class="conveyor" id="belt2"><div class="belt-track"></div><div class="rollers"></div><div class="workpiece" id="piece2"></div><span class="belt-name">BT2 · TRANSFER A</span></div>
-        <div class="conveyor" id="belt3"><div class="belt-track"></div><div class="rollers"></div><div class="workpiece" id="piece3"></div><span class="belt-name">BT3 · TRANSFER B</span></div>
-        <div class="conveyor" id="belt4"><div class="belt-track"></div><div class="rollers"></div><div class="workpiece" id="piece4"></div><span class="belt-name">BT4 · DISCHARGE</span></div>
-      </div>
-      <div class="sensor-rail"><div class="sensor-point" id="pointL1"><span>L1</span><i></i></div><div class="sensor-point" id="pointL2"><span>L2</span><i></i></div><div class="sensor-point" id="pointL3"><span>L3</span><i></i></div></div>
-      <div class="process-footer"><span><i class="legend-box amber"></i> Workpiece</span><span><i class="legend-box green"></i> Motor active</span><span><i class="legend-box blue"></i> Sensor ON</span><span class="muted">Illustrative animation · not physical PLC hardware</span></div>
-    </div>
-  </article>
-  <article class="card">
-    <div class="card-head"><div><span class="section-tag">02 / INPUT MODULE</span><h2>Field Sensors</h2><p class="sub">Chạm vào công tắc để mô phỏng tín hiệu đầu vào.</p></div><span class="pill pill-blue">3 DIGITAL INPUTS</span></div>
-    <div class="sensor-grid">
-      <button class="sensor-control" data-sensor="0"><span class="sensor-icon">◉</span><span><b>Sensor L1</b><small>I0.0 · Feed position</small></span><span class="toggle"><i></i></span></button>
-      <button class="sensor-control" data-sensor="1"><span class="sensor-icon">◉</span><span><b>Sensor L2</b><small>I0.1 · Transfer A</small></span><span class="toggle"><i></i></span></button>
-      <button class="sensor-control" data-sensor="2"><span class="sensor-icon">◉</span><span><b>Sensor L3</b><small>I0.2 · Transfer B</small></span><span class="toggle"><i></i></span></button>
-    </div>
-    <div class="input-note"><span class="info-icon">i</span> Manual sensor buttons override the virtual input state. Auto mode generates sensor events from the moving workpiece.</div>
-  </article>
-  <article class="card">
-    <div class="card-head"><div><span class="section-tag">03 / PLC PROGRAM</span><h2>Ladder Logic Monitor</h2><p class="sub">Các rung sáng lên khi điều kiện logic đúng.</p></div><span class="pill pill-green">LIVE LOGIC</span></div>
-    <div class="ladder-legend"><span><i class="legend-line"></i> Power rail</span><span><i class="legend-line active"></i> Logic TRUE</span><span>—| |— NO contact</span><span>—|/|— NC contact</span></div>
-    <div class="ladder" id="ladder"></div>
-    <div class="ladder-foot"><span>Virtual addressing</span><span>Inputs: I0.x · Memory: M0.0 · Outputs: Q0.x</span></div>
-  </article>
-</section>
-<aside class="side-column">
-  <article class="card control-card">
-    <div class="card-head"><div><span class="section-tag">MASTER CONTROL</span><h2>Operator Panel</h2></div></div>
-    <div class="status-box"><span class="status-label">SYSTEM STATUS</span><strong id="systemStatus">STOPPED</strong><small id="statusDetail">Awaiting operator command</small></div>
-    <button class="btn btn-start big" id="startBtn"><span>▶</span> START SYSTEM</button>
-    <button class="btn btn-stop big" id="stopBtn"><span>■</span> STOP SYSTEM</button>
-    <button class="btn btn-estop big" id="estopBtn"><span>⚡</span> EMERGENCY STOP</button>
-    <div class="control-hint">Emergency stop latches until RESET is pressed.</div>
-  </article>
-  <article class="card">
-    <div class="card-head"><div><span class="section-tag">04 / OUTPUT MODULE</span><h2>Motor & Relay</h2></div><span class="pill pill-gray" id="outputCount">0 / 4 ON</span></div>
-    <div id="outputs" class="output-list"></div>
-  </article>
-  <article class="card metrics-card">
-    <div class="card-head"><div><span class="section-tag">LIVE TELEMETRY</span><h2>System Metrics</h2></div></div>
-    <div class="metric"><span>Cycle counter</span><b id="cycleCount">000</b></div>
-    <div class="metric"><span>Active motors</span><b id="motorCount">0</b></div>
-    <div class="metric"><span>Sensor events</span><b id="sensorCount">0</b></div>
-    <div class="metric"><span>Runtime</span><b id="runtime">00:00</b></div>
-  </article>
-  <article class="card">
-    <div class="card-head"><div><span class="section-tag">EVENT HISTORY</span><h2>PLC Monitor</h2></div><button id="clearLog" class="tiny-btn">CLEAR</button></div>
-    <div id="eventLog" class="event-log"><div class="log-entry"><time>00:00</time><span>Simulator initialized. PLC ready.</span></div></div>
-  </article>
-</aside>
-</div>
-<section class="card documentation">
-  <div class="card-head"><div><span class="section-tag">05 / LEARNING MODE</span><h2>How the virtual sequence works</h2></div><span class="pill pill-amber">TRAINING NOTES</span></div>
-  <div class="learning-grid">
-    <div><b>01 — START / STOP</b><p>START sets the internal run memory M0.0. STOP or Emergency Stop clears the run command. Emergency stop also latches a fault until RESET.</p></div>
-    <div><b>02 — SENSOR INTERLOCK</b><p>Each transfer motor is enabled by the run memory and its preceding sensor, then inhibited by the next sensor. This is a simplified educational sequence.</p></div>
-    <div><b>03 — OUTPUT COILS</b><p>Q0.0–Q0.3 represent motor contactor commands K1–K4. They are virtual outputs, not real electrical power or safety-rated controls.</p></div>
+<main class="shell">
+  <section class="hero">
+    <div><p class="eyebrow">INDUSTRIAL CONTROL / BROWSER SIMULATION</p><h1>Conveyor Control<br><em>Simulation Lab</em></h1><p class="hero-copy">Phòng thực hành PLC mini: vận hành dây chuyền, tác động cảm biến, theo dõi Ladder và trạng thái I/O theo chu kỳ quét.</p></div>
+    <div class="plc-visual"><span class="addr a1">I0.0</span><span class="addr a2">I0.1</span><span class="addr a3">Q0.0</span><div class="plc-chip"><small>VIRTUAL PLC</small><b>LOGIC</b><small>24V DC · SIM</small></div></div>
+  </section>
+  <div class="deskbar"><span><i class="live-dot"></i> CONTROL DESK / Simulation mode</span><div><button id="modeBtn" class="btn small">MODE: AUTO</button><button id="resetBtn" class="btn small">↻ RESET</button></div></div>
+
+  <div class="dashboard">
+    <section class="panel process-panel">
+      <div class="panel-head"><div><span class="section-tag">01 / PROCESS VIEW</span><h2>Conveyor Line</h2></div><span id="processPill" class="pill pill-gray">IDLE</span></div>
+      <div class="line-labels"><span>FEED</span><span>TRANSFER</span><span>EXIT</span></div>
+      <div class="conveyor" id="belt1"><span class="belt-name">BT1 · FEED</span><div class="belt-track"></div><div class="product-layer" id="products1"></div><span class="belt-state" id="beltState1">OFF</span></div>
+      <div class="conveyor" id="belt2"><span class="belt-name">BT2 · TRANSFER A</span><div class="belt-track"></div><div class="product-layer" id="products2"></div><span class="belt-state" id="beltState2">OFF</span></div>
+      <div class="conveyor" id="belt3"><span class="belt-name">BT3 · TRANSFER B</span><div class="belt-track"></div><div class="product-layer" id="products3"></div><span class="belt-state" id="beltState3">OFF</span></div>
+      <div class="conveyor" id="belt4"><span class="belt-name">BT4 · DISCHARGE</span><div class="belt-track"></div><div class="product-layer" id="products4"></div><span class="belt-state" id="beltState4">OFF</span></div>
+      <div class="sensor-strip"><div class="sensor-point" id="pointL1"><span></span><b>L1</b><small>I0.0</small></div><div class="sensor-point" id="pointL2"><span></span><b>L2</b><small>I0.1</small></div><div class="sensor-point" id="pointL3"><span></span><b>L3</b><small>I0.2</small></div></div>
+      <div class="legend"><span><i class="legend-product"></i> Workpiece</span><span><i class="legend-motor"></i> Motor active</span><span><i class="legend-sensor"></i> Sensor ON</span></div>
+      <p class="micro">Minh họa mô phỏng — không kết nối PLC phần cứng.</p>
+      <div class="process-actions"><button id="addProductBtn" class="btn btn-ghost">＋ ADD PRODUCT</button><span id="productHint">Products in line: 0 / 8</span></div>
+    </section>
+    <aside class="side-stack">
+      <section class="panel control-panel">
+        <div class="panel-head"><div><span class="section-tag">MASTER CONTROL</span><h2>Operator Panel</h2></div></div>
+        <div class="status-box"><small>SYSTEM STATUS</small><b id="systemStatus">STOPPED</b><span id="statusDetail">Awaiting operator command</span></div>
+        <button id="startBtn" class="btn btn-start">▶ START SYSTEM</button>
+        <button id="stopBtn" class="btn btn-stop">■ STOP SYSTEM</button>
+        <button id="estopBtn" class="btn btn-estop">⚡ EMERGENCY STOP</button>
+        <p class="micro">E-Stop mô phỏng chốt lỗi. RESET cần được nhấn để giải phóng.</p>
+        <div id="manualMotors" class="manual-motors"></div>
+      </section>
+      <section class="panel output-panel"><div class="panel-head"><div><span class="section-tag">04 / OUTPUT MODULE</span><h2>Motor &amp; Relay</h2></div><span id="outputCount" class="pill pill-gray">0 / 4 ON</span></div><div id="outputs"></div></section>
+      <section class="panel metrics-card"><div class="panel-head"><div><span class="section-tag">LIVE TELEMETRY</span><h2>System Metrics</h2></div></div>
+        <div class="metric"><span>PLC scan cycles</span><b id="cycleCount">00000</b></div><div class="metric"><span>Active motors</span><b id="motorCount">0</b></div><div class="metric"><span>Sensor events</span><b id="sensorCount">0</b></div><div class="metric"><span>System runtime</span><b id="runtime">00:00</b></div><div class="metric"><span>Products completed</span><b id="productCount">0</b></div><div class="metric"><span>Fault count</span><b id="faultCount">0</b></div><div class="metric"><span>Operating mode</span><b id="modeMetric">AUTO</b></div><div class="metric"><span>Products in line</span><b id="lineCount">0</b></div>
+      </section>
+      <section class="panel events-panel"><div class="panel-head"><div><span class="section-tag">EVENT HISTORY</span><h2>PLC Monitor</h2></div><button id="clearLog" class="btn small">CLEAR</button></div><div id="eventLog" class="event-log"></div></section>
+    </aside>
+    <section class="panel sensors-panel"><div class="panel-head"><div><span class="section-tag">02 / INPUT MODULE</span><h2>Field Sensors</h2></div><span class="pill pill-blue">3 DIGITAL INPUTS</span></div><p id="sensorNote" class="panel-copy">AUTO: cảm biến được xác định từ vị trí sản phẩm.</p><div class="sensor-buttons"><button data-sensor="0" class="sensor-button">Sensor L1 <small>I0.0 · Feed transfer</small><span class="toggle"></span></button><button data-sensor="1" class="sensor-button">Sensor L2 <small>I0.1 · Transfer A</small><span class="toggle"></span></button><button data-sensor="2" class="sensor-button">Sensor L3 <small>I0.2 · Transfer B</small><span class="toggle"></span></button></div><p class="micro">MANUAL cho phép toggle input ảo. AUTO khóa thao tác thủ công trên cảm biến.</p></section>
+    <section class="panel ladder-panel"><div class="panel-head"><div><span class="section-tag">03 / PLC PROGRAM</span><h2>Ladder Logic Monitor</h2></div><span class="pill pill-green">LIVE LOGIC</span></div><p class="panel-copy">Rung hiển thị trạng thái logic được tính trong PLC scan, không phải hình trang trí.</p><div class="ladder-legend"><span>— Power rail</span><span class="green">— Logic TRUE</span><span>[ ] NO</span><span>[/] NC</span><span>( ) Coil</span></div><div id="ladder" class="ladder"></div><p class="micro">Virtual PLC addresses · Input: I0.x · Memory: M0.x · Output: Q0.x</p></section>
   </div>
-  <div class="disclaimer">Educational simulator only. Do not use this logic as a real machine safety circuit. Actual PLC systems require validated electrical drawings, safety devices, commissioning, and risk assessment.</div>
-</section>
-<footer><b>SMART CONVEYOR SIMULATOR</b><span>Built for industrial electronics learning · Open-source project</span><span>v1.0.0</span></footer>
+  <footer>SMART CONVEYOR PLC LAB · EDUCATIONAL SIMULATION · V2.0 <span>Browser-based, no hardware safety function</span></footer>
 </main>
 <script src="app.js"></script>
 </body>
