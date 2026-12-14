@@ -2,56 +2,109 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b111b">
-  <title>Smart Conveyor PLC Lab V2</title>
+  <meta name="description" content="Mô phỏng phòng thực hành PLC điều khiển dây chuyền băng tải BT1–BT4, cảm biến L1–L3 và giám sát Ladder.">
+  <title>Smart Conveyor PLC Lab V3</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="brand-icon">SC</span><div><b>SMART CONVEYOR</b><small>PLC TRAINING LAB · V2.0</small></div></div>
-  <div class="top-state"><span id="plcLed" class="led"></span><span id="headerState">PLC STOPPED</span><span class="version">V2.0</span></div>
+  <div class="brand"><span class="brand-icon">SC</span><div><b>SMART CONVEYOR</b><small>PLC TRAINING LAB · V3.0</small></div></div>
+  <div class="top-state"><span id="plcLed" class="led"></span><span id="headerState">PLC STOPPED</span><span class="version">V3.0</span></div>
 </header>
 <main class="shell">
   <section class="hero">
-    <div><p class="eyebrow">INDUSTRIAL CONTROL / BROWSER SIMULATION</p><h1>Conveyor Control<br><em>Simulation Lab</em></h1><p class="hero-copy">Phòng thực hành PLC mini: vận hành dây chuyền, tác động cảm biến, theo dõi Ladder và trạng thái I/O theo chu kỳ quét.</p></div>
-    <div class="plc-visual"><span class="addr a1">I0.0</span><span class="addr a2">I0.1</span><span class="addr a3">Q0.0</span><div class="plc-chip"><small>VIRTUAL PLC</small><b>LOGIC</b><small>24V DC · SIM</small></div></div>
+    <div>
+      <p class="eyebrow">INDUSTRIAL CONTROL / BROWSER SIMULATION</p>
+      <h1>Conveyor Control<br><em>Simulation Lab</em></h1>
+      <p class="hero-copy">Phòng thực hành PLC mini: điều khiển bốn băng tải, mô phỏng cảm biến, theo dõi ngõ vào/ngõ ra và giám sát Ladder theo chu kỳ quét.</p>
+    </div>
+    <div class="plc-visual" aria-hidden="true">
+      <span class="addr a1">I0.0</span><span class="addr a2">I0.1</span><span class="addr a3">Q0.0</span>
+      <div class="plc-chip"><small>VIRTUAL PLC</small><b>LOGIC</b><small>24V DC · SIM</small></div>
+    </div>
   </section>
-  <div class="deskbar"><span><i class="live-dot"></i> CONTROL DESK / Simulation mode</span><div><button id="modeBtn" class="btn small">MODE: AUTO</button><button id="resetBtn" class="btn small">↻ RESET</button></div></div>
+
+  <div class="deskbar">
+    <span><i class="live-dot"></i> CONTROL DESK / Simulation mode</span>
+    <div><button id="modeBtn" class="btn small" type="button">MODE: AUTO</button><button id="resetBtn" class="btn small" type="button">↻ RESET</button></div>
+  </div>
 
   <div class="dashboard">
     <section class="panel process-panel">
-      <div class="panel-head"><div><span class="section-tag">01 / PROCESS VIEW</span><h2>Conveyor Line</h2></div><span id="processPill" class="pill pill-gray">IDLE</span></div>
+      <div class="panel-head"><div><span class="section-tag">01 / PROCESS VIEW</span><h2>Conveyor Line</h2></div><span id="processPill" class="pill pill-gray">STOPPED</span></div>
       <div class="line-labels"><span>FEED</span><span>TRANSFER</span><span>EXIT</span></div>
       <div class="conveyor" id="belt1"><span class="belt-name">BT1 · FEED</span><div class="belt-track"></div><div class="product-layer" id="products1"></div><span class="belt-state" id="beltState1">OFF</span></div>
       <div class="conveyor" id="belt2"><span class="belt-name">BT2 · TRANSFER A</span><div class="belt-track"></div><div class="product-layer" id="products2"></div><span class="belt-state" id="beltState2">OFF</span></div>
       <div class="conveyor" id="belt3"><span class="belt-name">BT3 · TRANSFER B</span><div class="belt-track"></div><div class="product-layer" id="products3"></div><span class="belt-state" id="beltState3">OFF</span></div>
       <div class="conveyor" id="belt4"><span class="belt-name">BT4 · DISCHARGE</span><div class="belt-track"></div><div class="product-layer" id="products4"></div><span class="belt-state" id="beltState4">OFF</span></div>
-      <div class="sensor-strip"><div class="sensor-point" id="pointL1"><span></span><b>L1</b><small>I0.0</small></div><div class="sensor-point" id="pointL2"><span></span><b>L2</b><small>I0.1</small></div><div class="sensor-point" id="pointL3"><span></span><b>L3</b><small>I0.2</small></div></div>
+
+      <div class="sensor-strip">
+        <div class="sensor-point" id="pointL1"><span></span><b>L1</b><small>I0.0 · <span id="pointL1State">OFF</span></small></div>
+        <div class="sensor-point" id="pointL2"><span></span><b>L2</b><small>I0.1 · <span id="pointL2State">OFF</span></small></div>
+        <div class="sensor-point" id="pointL3"><span></span><b>L3</b><small>I0.2 · <span id="pointL3State">OFF</span></small></div>
+      </div>
       <div class="legend"><span><i class="legend-product"></i> Workpiece</span><span><i class="legend-motor"></i> Motor active</span><span><i class="legend-sensor"></i> Sensor ON</span></div>
-      <p class="micro">Minh họa mô phỏng — không kết nối PLC phần cứng.</p>
-      <div class="process-actions"><button id="addProductBtn" class="btn btn-ghost">＋ ADD PRODUCT</button><span id="productHint">Products in line: 0 / 8</span></div>
+      <p class="micro">Sản phẩm chỉ di chuyển khi motor của băng tải tương ứng đang ON. Vùng cảm biến nằm gần cuối BT1–BT3.</p>
+      <div class="process-actions"><button id="addProductBtn" class="btn btn-ghost" type="button">＋ ADD PRODUCT</button><span id="productHint">Products in line: 0 / 8</span></div>
     </section>
+
     <aside class="side-stack">
       <section class="panel control-panel">
         <div class="panel-head"><div><span class="section-tag">MASTER CONTROL</span><h2>Operator Panel</h2></div></div>
-        <div class="status-box"><small>SYSTEM STATUS</small><b id="systemStatus">STOPPED</b><span id="statusDetail">Awaiting operator command</span></div>
-        <button id="startBtn" class="btn btn-start">▶ START SYSTEM</button>
-        <button id="stopBtn" class="btn btn-stop">■ STOP SYSTEM</button>
-        <button id="estopBtn" class="btn btn-estop">⚡ EMERGENCY STOP</button>
-        <p class="micro">E-Stop mô phỏng chốt lỗi. RESET cần được nhấn để giải phóng.</p>
-        <div id="manualMotors" class="manual-motors"></div>
+        <div class="status-box"><small>SYSTEM STATUS</small><b id="systemStatus">STOPPED</b><span id="statusDetail">AUTO · Awaiting command</span></div>
+        <button id="startBtn" class="btn btn-start" type="button">▶ START SYSTEM</button>
+        <button id="stopBtn" class="btn btn-stop" type="button" disabled>■ STOP SYSTEM</button>
+        <button id="estopBtn" class="btn btn-estop" type="button">⚡ EMERGENCY STOP</button>
+        <p class="micro">E-Stop mô phỏng chốt an toàn. Sau E-Stop hoặc lỗi, phải nhấn RESET trước khi START lại.</p>
+        <div id="manualMotors" class="manual-motors" aria-label="Manual motor jog controls"></div>
       </section>
-      <section class="panel output-panel"><div class="panel-head"><div><span class="section-tag">04 / OUTPUT MODULE</span><h2>Motor &amp; Relay</h2></div><span id="outputCount" class="pill pill-gray">0 / 4 ON</span></div><div id="outputs"></div></section>
-      <section class="panel metrics-card"><div class="panel-head"><div><span class="section-tag">LIVE TELEMETRY</span><h2>System Metrics</h2></div></div>
-        <div class="metric"><span>PLC scan cycles</span><b id="cycleCount">00000</b></div><div class="metric"><span>Active motors</span><b id="motorCount">0</b></div><div class="metric"><span>Sensor events</span><b id="sensorCount">0</b></div><div class="metric"><span>System runtime</span><b id="runtime">00:00</b></div><div class="metric"><span>Products completed</span><b id="productCount">0</b></div><div class="metric"><span>Fault count</span><b id="faultCount">0</b></div><div class="metric"><span>Operating mode</span><b id="modeMetric">AUTO</b></div><div class="metric"><span>Products in line</span><b id="lineCount">0</b></div>
+
+      <section class="panel output-panel">
+        <div class="panel-head"><div><span class="section-tag">04 / OUTPUT MODULE</span><h2>Motor &amp; Relay</h2></div><span id="outputCount" class="pill pill-gray">0 / 4 ON</span></div>
+        <div id="outputs"></div>
       </section>
-      <section class="panel events-panel"><div class="panel-head"><div><span class="section-tag">EVENT HISTORY</span><h2>PLC Monitor</h2></div><button id="clearLog" class="btn small">CLEAR</button></div><div id="eventLog" class="event-log"></div></section>
+
+      <section class="panel metrics-card">
+        <div class="panel-head"><div><span class="section-tag">LIVE TELEMETRY</span><h2>System Metrics</h2></div></div>
+        <div class="metric"><span>PLC scan cycles</span><b id="cycleCount">00000</b></div>
+        <div class="metric"><span>Active motors</span><b id="motorCount">0</b></div>
+        <div class="metric"><span>Sensor events</span><b id="sensorCount">0</b></div>
+        <div class="metric"><span>System runtime</span><b id="runtime">00:00:00</b></div>
+        <div class="metric"><span>Products completed</span><b id="productCount">0</b></div>
+        <div class="metric"><span>Fault count</span><b id="faultCount">0</b></div>
+        <div class="metric"><span>Operating mode</span><b id="modeMetric">AUTO</b></div>
+        <div class="metric"><span>Products in line</span><b id="lineCount">0</b></div>
+      </section>
+
+      <section class="panel events-panel">
+        <div class="panel-head"><div><span class="section-tag">EVENT HISTORY</span><h2>PLC Monitor</h2></div><button id="clearLog" class="btn small" type="button">CLEAR</button></div>
+        <div id="eventLog" class="event-log" aria-live="polite"></div>
+      </section>
     </aside>
-    <section class="panel sensors-panel"><div class="panel-head"><div><span class="section-tag">02 / INPUT MODULE</span><h2>Field Sensors</h2></div><span class="pill pill-blue">3 DIGITAL INPUTS</span></div><p id="sensorNote" class="panel-copy">AUTO: cảm biến được xác định từ vị trí sản phẩm.</p><div class="sensor-buttons"><button data-sensor="0" class="sensor-button">Sensor L1 <small>I0.0 · Feed transfer</small><span class="toggle"></span></button><button data-sensor="1" class="sensor-button">Sensor L2 <small>I0.1 · Transfer A</small><span class="toggle"></span></button><button data-sensor="2" class="sensor-button">Sensor L3 <small>I0.2 · Transfer B</small><span class="toggle"></span></button></div><p class="micro">MANUAL cho phép toggle input ảo. AUTO khóa thao tác thủ công trên cảm biến.</p></section>
-    <section class="panel ladder-panel"><div class="panel-head"><div><span class="section-tag">03 / PLC PROGRAM</span><h2>Ladder Logic Monitor</h2></div><span class="pill pill-green">LIVE LOGIC</span></div><p class="panel-copy">Rung hiển thị trạng thái logic được tính trong PLC scan, không phải hình trang trí.</p><div class="ladder-legend"><span>— Power rail</span><span class="green">— Logic TRUE</span><span>[ ] NO</span><span>[/] NC</span><span>( ) Coil</span></div><div id="ladder" class="ladder"></div><p class="micro">Virtual PLC addresses · Input: I0.x · Memory: M0.x · Output: Q0.x</p></section>
+
+    <section class="panel sensors-panel">
+      <div class="panel-head"><div><span class="section-tag">02 / INPUT MODULE</span><h2>Field Sensors</h2></div><span class="pill pill-blue">3 DIGITAL INPUTS</span></div>
+      <p id="sensorNote" class="panel-copy">AUTO: cảm biến tự kích hoạt theo vị trí sản phẩm.</p>
+      <div class="sensor-buttons">
+        <button data-sensor="0" class="sensor-button" type="button" aria-pressed="false">Sensor L1 <small>I0.0 · BT1 transfer</small><span class="toggle"></span><span class="sensor-state">OFF</span></button>
+        <button data-sensor="1" class="sensor-button" type="button" aria-pressed="false">Sensor L2 <small>I0.1 · BT2 transfer</small><span class="toggle"></span><span class="sensor-state">OFF</span></button>
+        <button data-sensor="2" class="sensor-button" type="button" aria-pressed="false">Sensor L3 <small>I0.2 · BT3 transfer</small><span class="toggle"></span><span class="sensor-state">OFF</span></button>
+      </div>
+      <p class="micro">MANUAL cho phép bật/tắt input ảo. AUTO khóa thao tác thủ công trên cảm biến.</p>
+    </section>
+
+    <section class="panel ladder-panel">
+      <div class="panel-head"><div><span class="section-tag">03 / PLC PROGRAM</span><h2>Ladder Logic Monitor</h2></div><span class="pill pill-green">LIVE LOGIC</span></div>
+      <p class="panel-copy">Rung hiển thị điều kiện đã dùng để tính M0.0 và Q0.0–Q0.3. Ở AUTO, motor BT2–BT4 tự duy trì khi băng tải đang có sản phẩm.</p>
+      <div class="ladder-legend"><span>— Power rail</span><span class="green">— Logic TRUE</span><span>[ ] NO</span><span>[/] NC</span><span>( ) Coil</span></div>
+      <div id="ladder" class="ladder"></div>
+      <p class="micro">Virtual PLC addresses · Input: I0.x · Memory: M0.0 · Output: Q0.x</p>
+    </section>
   </div>
-  <footer>SMART CONVEYOR PLC LAB · EDUCATIONAL SIMULATION · V2.0 <span>Browser-based, no hardware safety function</span></footer>
+
+  <footer><span>SMART CONVEYOR PLC LAB · EDUCATIONAL SIMULATION · V3.0</span><span>Browser-based · No hardware safety function</span></footer>
 </main>
 <script src="app.js"></script>
 </body>
