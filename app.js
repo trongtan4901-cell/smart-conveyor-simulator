@@ -1,4 +1,4 @@
-/* Smart Conveyor PLC Lab V3.2
+/* Smart Conveyor PLC Lab V3.3
  * Deterministic educational PLC model: input sample -> logic -> output -> conveyor motion.
  * This is a browser simulation only; it is not a safety-rated PLC or hardware controller.
  */
@@ -46,7 +46,7 @@
       this.lastRungs = [];
       this._previousInputs = [false, false, false];
       this.refreshLogic();
-      this.log("V3.2 PLC simulator initialized.");
+      this.log("V3.3 PLC simulator initialized.");
     }
 
     get safetyLatched() {

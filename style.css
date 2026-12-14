@@ -56,3 +56,11 @@ footer{display:flex;justify-content:space-between;gap:15px;border-top:1px solid 
   .desk-tools{width:100%;justify-content:space-between}
   .speed-control select{max-width:62px}
 }
+
+
+/* V3.3: mobile touch targets and clearer manual guidance */
+.sensor-button{min-height:72px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.sensor-button:focus-visible,.manual-motor:focus-visible{outline:2px solid #58c9ff;outline-offset:2px}
+.manual-hint{border-left:2px solid #42c7a0;padding:8px 10px;background:#102a27;border-radius:0 5px 5px 0;line-height:1.55}
+.manual-motor{min-height:42px;padding:12px 10px;font-size:10px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media(max-width:760px){.sensor-button{min-height:76px;padding:16px 66px 16px 14px;font-size:12px}.sensor-button small{font-size:9px}.sensor-state{font-size:10px}.manual-motors{gap:8px}.manual-motor{min-height:48px;font-size:10px}}

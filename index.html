@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b111b">
   <meta name="description" content="Mô phỏng phòng thực hành PLC điều khiển dây chuyền băng tải BT1–BT4, cảm biến L1–L3 và giám sát Ladder.">
-  <title>Smart Conveyor PLC Lab V3.2</title>
+  <title>Smart Conveyor PLC Lab V3.3</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="brand-icon">SC</span><div><b>SMART CONVEYOR</b><small>PLC TRAINING LAB · V3.2</small></div></div>
-  <div class="top-state"><span id="plcLed" class="led"></span><span id="headerState">PLC STOPPED</span><span class="version">V3.2</span></div>
+  <div class="brand"><span class="brand-icon">SC</span><div><b>SMART CONVEYOR</b><small>PLC TRAINING LAB · V3.3</small></div></div>
+  <div class="top-state"><span id="plcLed" class="led"></span><span id="headerState">PLC STOPPED</span><span class="version">V3.3</span></div>
 </header>
 <main class="shell">
   <section class="hero">
@@ -70,6 +70,7 @@
         <button id="estopBtn" class="btn btn-estop" type="button">⚡ EMERGENCY STOP</button>
         <p class="micro">E-Stop mô phỏng chốt an toàn. Sau E-Stop hoặc lỗi, phải nhấn RESET trước khi START lại.</p>
         <div id="manualMotors" class="manual-motors" aria-label="Manual motor jog controls"></div>
+        <p id="manualHint" class="micro manual-hint">MANUAL: Chuyển MODE → MANUAL, nhấn START SYSTEM, sau đó dùng các nút JOG Q0.0–Q0.3 để chạy từng băng tải. START chỉ cấp bit RUN, không tự bật motor trong MANUAL.</p>
       </section>
 
       <section class="panel output-panel">
@@ -103,7 +104,7 @@
         <button data-sensor="1" class="sensor-button" type="button" aria-pressed="false">Sensor L2 <small>I0.1 · BT2 transfer</small><span class="toggle"></span><span class="sensor-state">OFF</span></button>
         <button data-sensor="2" class="sensor-button" type="button" aria-pressed="false">Sensor L3 <small>I0.2 · BT3 transfer</small><span class="toggle"></span><span class="sensor-state">OFF</span></button>
       </div>
-      <p class="micro">MANUAL cho phép bật/tắt input ảo. AUTO khóa thao tác thủ công trên cảm biến.</p>
+      <p class="micro">MANUAL: chạm vào toàn bộ thẻ cảm biến để bật/tắt input ảo. AUTO khóa thao tác thủ công; cảm biến sẽ do sản phẩm kích hoạt.</p>
     </section>
 
     <section class="panel ladder-panel">
@@ -115,7 +116,7 @@
     </section>
   </div>
 
-  <footer><span>SMART CONVEYOR PLC LAB · EDUCATIONAL SIMULATION · V3.2</span><span>Browser-based · No hardware safety function</span></footer>
+  <footer><span>SMART CONVEYOR PLC LAB · EDUCATIONAL SIMULATION · V3.3</span><span>Browser-based · No hardware safety function</span></footer>
 </main>
 <script src="app.js"></script>
 </body>

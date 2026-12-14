@@ -1,14 +1,16 @@
-# Smart Conveyor PLC Lab V3.2
+# Smart Conveyor PLC Lab V3.3
 
 Mô phỏng giáo dục PLC điều khiển dây chuyền bốn băng tải BT1–BT4, ba cảm biến L1–L3, ngõ vào/ngõ ra, Ladder Monitor và lịch sử sự kiện. Chạy trực tiếp trong trình duyệt, không cần cài thư viện.
 
-## Cập nhật V3.2
+## Cập nhật V3.3
 
 - Vẽ điều kiện OR của BT2–BT4 thành hai nhánh Ladder song song thực tế hơn; các điều kiện AND vẫn thể hiện nối tiếp.
 - Thêm chỉnh tốc độ mô phỏng 0.5× / 1.0× / 1.5× / 2.0×. Tốc độ chu kỳ quét PLC vẫn giữ 100 ms; chỉ tốc độ di chuyển sản phẩm thay đổi.
 - Đồng bộ lựa chọn tốc độ với trạng thái mô hình và API kiểm thử `PLC_LAB.setSpeed()`.
 - Giữ nguyên logic an toàn mô phỏng, chặn chuyển băng khi vùng nhận không trống, giới hạn 8 sản phẩm và phát hiện kẹt.
 - Cải thiện bố cục công cụ điều khiển trên màn hình điện thoại.
+- Thêm hướng dẫn thao tác MANUAL ngay trên Operator Panel: START chỉ bật RUN memory; người vận hành cần dùng các nút JOG Q0.x để bật motor riêng.
+- Nới vùng chạm của cảm biến trên mobile, hỗ trợ touch-action và trạng thái focus rõ hơn.
 
 ## Triển khai GitHub Pages
 
@@ -27,7 +29,7 @@ Mô phỏng giáo dục PLC điều khiển dây chuyền bốn băng tải BT1�
 - **MODE**: chuyển AUTO/MANUAL khi STOPPED và không có safety latch.
 - **ADD PRODUCT**: nạp sản phẩm vào đầu BT1; tối đa 8 sản phẩm và có kiểm tra khoảng trống đầu vào.
 - **SIM SPEED**: điều chỉnh tốc độ di chuyển sản phẩm; không thay đổi chu kỳ quét PLC 100 ms.
-- **MANUAL**: bật/tắt I0.0–I0.2 và jog Q0.0–Q0.3. Phải START trước khi jog motor.
+- **MANUAL**: bật/tắt I0.0–I0.2 bằng thẻ cảm biến; START bật RUN memory nhưng không tự chạy motor; sau START dùng nút JOG Q0.0–Q0.3 để bật/tắt từng motor.
 
 ## Mô hình điều khiển AUTO
 
