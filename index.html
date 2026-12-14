@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b111b">
   <meta name="description" content="Mô phỏng phòng thực hành PLC điều khiển dây chuyền băng tải BT1–BT4, cảm biến L1–L3 và giám sát Ladder.">
-  <title>Smart Conveyor PLC Lab V3</title>
+  <title>Smart Conveyor PLC Lab V3.2</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="brand-icon">SC</span><div><b>SMART CONVEYOR</b><small>PLC TRAINING LAB · V3.0</small></div></div>
-  <div class="top-state"><span id="plcLed" class="led"></span><span id="headerState">PLC STOPPED</span><span class="version">V3.0</span></div>
+  <div class="brand"><span class="brand-icon">SC</span><div><b>SMART CONVEYOR</b><small>PLC TRAINING LAB · V3.2</small></div></div>
+  <div class="top-state"><span id="plcLed" class="led"></span><span id="headerState">PLC STOPPED</span><span class="version">V3.2</span></div>
 </header>
 <main class="shell">
   <section class="hero">
@@ -28,7 +28,18 @@
 
   <div class="deskbar">
     <span><i class="live-dot"></i> CONTROL DESK / Simulation mode</span>
-    <div><button id="modeBtn" class="btn small" type="button">MODE: AUTO</button><button id="resetBtn" class="btn small" type="button">↻ RESET</button></div>
+    <div class="desk-tools">
+      <label class="speed-control" for="speedSelect">SIM SPEED
+        <select id="speedSelect" aria-label="Simulation speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1.0×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2.0×</option>
+        </select>
+      </label>
+      <button id="modeBtn" class="btn small" type="button">MODE: AUTO</button>
+      <button id="resetBtn" class="btn small" type="button">↻ RESET</button>
+    </div>
   </div>
 
   <div class="dashboard">
@@ -97,14 +108,14 @@
 
     <section class="panel ladder-panel">
       <div class="panel-head"><div><span class="section-tag">03 / PLC PROGRAM</span><h2>Ladder Logic Monitor</h2></div><span class="pill pill-green">LIVE LOGIC</span></div>
-      <p class="panel-copy">Rung hiển thị điều kiện đã dùng để tính M0.0 và Q0.0–Q0.3. Ở AUTO, motor BT2–BT4 tự duy trì khi băng tải đang có sản phẩm.</p>
+      <p class="panel-copy">Rung hiển thị điều kiện PLC dùng để tính M0.0 và Q0.0–Q0.3. Nhánh song song biểu diễn phép OR; các tiếp điểm nối tiếp biểu diễn phép AND.</p>
       <div class="ladder-legend"><span>— Power rail</span><span class="green">— Logic TRUE</span><span>[ ] NO</span><span>[/] NC</span><span>( ) Coil</span></div>
       <div id="ladder" class="ladder"></div>
       <p class="micro">Virtual PLC addresses · Input: I0.x · Memory: M0.0 · Output: Q0.x</p>
     </section>
   </div>
 
-  <footer><span>SMART CONVEYOR PLC LAB · EDUCATIONAL SIMULATION · V3.0</span><span>Browser-based · No hardware safety function</span></footer>
+  <footer><span>SMART CONVEYOR PLC LAB · EDUCATIONAL SIMULATION · V3.2</span><span>Browser-based · No hardware safety function</span></footer>
 </main>
 <script src="app.js"></script>
 </body>

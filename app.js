@@ -1,4 +1,4 @@
-/* Smart Conveyor PLC Lab V3.0
+/* Smart Conveyor PLC Lab V3.2
  * Deterministic educational PLC model: input sample -> logic -> output -> conveyor motion.
  * This is a browser simulation only; it is not a safety-rated PLC or hardware controller.
  */
@@ -27,6 +27,7 @@
   class ConveyorModel {
     constructor() {
       this.mode = "AUTO";
+      this.speedMultiplier = 1;
       this.run = false;
       this.estop = false;
       this.fault = null;
@@ -45,11 +46,19 @@
       this.lastRungs = [];
       this._previousInputs = [false, false, false];
       this.refreshLogic();
-      this.log("V3.0 PLC simulator initialized.");
+      this.log("V3.2 PLC simulator initialized.");
     }
 
     get safetyLatched() {
       return this.estop || Boolean(this.fault);
+    }
+
+    setSpeedMultiplier(value) {
+      const multiplier = Number(value);
+      if (![0.5, 1, 1.5, 2].includes(multiplier)) return false;
+      this.speedMultiplier = multiplier;
+      this.log(`Simulation speed set to ${multiplier.toFixed(1)}x.`);
+      return true;
     }
 
     log(message, type = "") {
@@ -226,7 +235,7 @@
 
         const beltIndex = product.belt;
         const oldPosition = product.position;
-        const proposed = oldPosition + CONFIG.speed * dt;
+        const proposed = oldPosition + CONFIG.speed * this.speedMultiplier * dt;
         const leader = this.products
           .filter(other => other !== product && other.belt === beltIndex && other.position > oldPosition)
           .sort((a, b) => a.position - b.position)[0];
@@ -304,7 +313,10 @@
         if (index === 0) return [["M0.0", run], ["AUTO FEED", true]];
         return [
           ["M0.0", run],
-          [["L" + index, `BT${index + 1} OCCUPIED`].join(" / "), this.inputs[index - 1] || this.productOnBelt(index)]
+          { or: [
+            [`L${index}`, this.inputs[index - 1]],
+            [`BT${index + 1} OCCUPIED`, this.productOnBelt(index)]
+          ] }
         ];
       };
       const rungs = [{
@@ -338,7 +350,8 @@
         sensorEvents: this.sensorEvents,
         completed: this.completed,
         faultCount: this.faultCount,
-        runtime: this.runtime
+        runtime: this.runtime,
+        speedMultiplier: this.speedMultiplier
       };
     }
   }
@@ -377,9 +390,15 @@
 
   function renderLadder() {
     $("ladder").innerHTML = model.lastRungs.map(rung => {
-      const terms = rung.terms.map(term =>
-        `<span class="contact ${term[1] ? "true" : ""}">${escapeHTML(term[0])}</span><i class="wire ${term[1] ? "true" : ""}"></i>`
-      ).join("");
+      const terms = rung.terms.map(term => {
+        if (Array.isArray(term)) {
+          return `<span class="contact ${term[1] ? "true" : ""}">${escapeHTML(term[0])}</span><i class="wire ${term[1] ? "true" : ""}"></i>`;
+        }
+        const branches = term.or.map(branch =>
+          `<span class="parallel-branch"><span class="contact ${branch[1] ? "true" : ""}">${escapeHTML(branch[0])}</span><i class="wire ${branch[1] ? "true" : ""}"></i></span>`
+        ).join("");
+        return `<span class="parallel-wrap"><i class="parallel-rail"></i><span class="parallel-branches">${branches}</span><i class="parallel-rail"></i></span><i class="wire ${term.or.some(branch => branch[1]) ? "true" : ""}"></i>`;
+      }).join("");
       return `<div class="rung"><span class="rung-no">${rung.number}</span><div class="rung-body"><i class="rail"></i>${terms}<span class="coil ${rung.on ? "true" : ""}">(${escapeHTML(rung.coil)})</span><i class="rail"></i></div><span class="rung-result ${rung.on ? "true" : ""}">${rung.on ? "TRUE" : "FALSE"}</span></div>`;
     }).join("");
   }
@@ -438,6 +457,7 @@
     $("processPill").className = `pill ${locked ? "pill-amber" : model.run ? "pill-green" : "pill-gray"}`;
     $("modeBtn").textContent = `MODE: ${model.mode}`;
     $("modeBtn").disabled = model.run || locked;
+    $("speedSelect").value = String(model.speedMultiplier);
     $("startBtn").disabled = model.run || locked;
     $("stopBtn").disabled = !model.run;
     $("estopBtn").disabled = locked;
@@ -496,6 +516,10 @@
   $("estopBtn").addEventListener("click", () => { model.emergencyStop(); render(); });
   $("resetBtn").addEventListener("click", () => { model.reset(); render(); });
   $("modeBtn").addEventListener("click", () => { model.toggleMode(); render(); });
+  $("speedSelect").addEventListener("change", event => {
+    model.setSpeedMultiplier(event.target.value);
+    render();
+  });
   $("addProductBtn").addEventListener("click", () => { model.addProduct(); render(); });
   $("clearLog").addEventListener("click", () => { model.clearLogs(); renderLogs(); });
 
@@ -518,6 +542,7 @@
     reset: () => { model.reset(); render(); },
     emergencyStop: () => { model.emergencyStop(); render(); },
     toggleMode: () => { const result = model.toggleMode(); render(); return result; },
+    setSpeed: value => { const result = model.setSpeedMultiplier(value); render(); return result; },
     addProduct: () => { const result = model.addProduct(); render(); return result; },
     scan: dt => { model.scan(dt); render(); },
     clearLogs: () => { model.clearLogs(); renderLogs(); }
