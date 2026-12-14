@@ -447,12 +447,28 @@
 
   function renderManualMotors() {
     const container = $("manualMotors");
-    container.classList.toggle("visible", model.mode === "MANUAL");
-    const markup = model.mode === "MANUAL" ? model.manualMotors.map((requested, index) =>
-      `<button type="button" class="manual-motor ${requested ? "selected" : ""}" data-motor="${index}" ${(!model.run || model.safetyLatched) ? "disabled" : ""} aria-pressed="${requested}">Q0.${index} · ${BELTS[index].short}: ${requested ? "JOG ON" : "JOG OFF"}</button>`
-    ).join("") : "";
-    // Avoid replacing buttons every PLC scan; this keeps touch/click targets stable on mobile.
-    if (container.innerHTML !== markup) container.innerHTML = markup;
+    const manual = model.mode === "MANUAL";
+    container.classList.toggle("visible", manual);
+
+    // Create the controls only when entering MANUAL. Update attributes/text in-place
+    // on each scan so boolean-attribute serialization cannot cause a 10 Hz rebuild.
+    if (!manual) {
+      if (container.childElementCount) container.replaceChildren();
+      return;
+    }
+    if (container.querySelectorAll("[data-motor]").length !== 4) {
+      container.innerHTML = model.manualMotors.map((requested, index) =>
+        `<button type="button" class="manual-motor" data-motor="${index}"></button>`
+      ).join("");
+    }
+    container.querySelectorAll("[data-motor]").forEach(button => {
+      const index = Number(button.dataset.motor);
+      const requested = model.manualMotors[index];
+      button.classList.toggle("selected", requested);
+      button.disabled = !model.run || model.safetyLatched;
+      button.setAttribute("aria-pressed", String(requested));
+      button.textContent = `Q0.${index} · ${BELTS[index].short}: ${requested ? "JOG ON" : "JOG OFF"}`;
+    });
   }
 
   function renderMetrics() {
