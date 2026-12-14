@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Conveyor Simulator</title>
+
+<style>
+body {
+    background: #171717;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+h1 {
+    color: #00d084;
+}
+
+.machine {
+    margin: 30px auto;
+    width: 90%;
+    max-width: 600px;
+}
+
+.belt {
+    height: 50px;
+    background: repeating-linear-gradient(
+        90deg, #555 0px, #555 20px,
+        #333 20px, #333 40px
+    );
+    border: 3px solid #888;
+    position: relative;
+    overflow: hidden;
+}
+
+.box {
+    width: 30px;
+    height: 30px;
+    background: orange;
+    position: absolute;
+    top: 10px;
+    left: 0;
+}
+
+.sensor {
+    margin: 20px;
+    color: #888;
+}
+
+button {
+    padding: 12px 25px;
+    margin: 8px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.start { background: #00d084; }
+.stop { background: #ff4444; color: white; }
+.reset { background: #4488ff; color: white; }
+</style>
+</head>
+
+<body>
+
+<h1>Smart Conveyor Simulator</h1>
+<p>Industrial Electronics Project</p>
+
+<div class="machine">
+    <h3>Conveyor BT1</h3>
+
+    <div class="belt">
+        <div class="box" id="box"></div>
+    </div>
+
+    <div class="sensor" id="sensor">
+        Sensor L1: OFF
+    </div>
+
+    <h3 id="status">Machine STOPPED</h3>
+
+    <button class="start" onclick="start()">START</button>
+    <button class="stop" onclick="stop()">STOP</button>
+    <button class="reset" onclick="reset()">RESET</button>
+</div>
+
+<script>
+let position = 0;
+let running = false;
+let detected = false;
+
+function start() {
+    running = true;
+    document.getElementById("status").innerText =
+        "Machine RUNNING";
+}
+
+function stop() {
+    running = false;
+    document.getElementById("status").innerText =
+        "Machine STOPPED";
+}
+
+function reset() {
+    running = false;
+    position = 0;
+    detected = false;
+
+    document.getElementById("box").style.left = "0px";
+    document.getElementById("sensor").innerText =
+        "Sensor L1: OFF";
+    document.getElementById("status").innerText =
+        "Machine STOPPED";
+}
+
+function update() {
+    if (running) {
+        position += 2;
+
+        if (position > 250) {
+            position = 0;
+            detected = false;
+        }
+
+        document.getElementById("box").style.left =
+            position + "px";
+
+        if (position > 150 && !detected) {
+            detected = true;
+
+            document.getElementById("sensor").innerText =
+                "Sensor L1: ON - OBJECT DETECTED";
+        }
+    }
+
+    requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>
