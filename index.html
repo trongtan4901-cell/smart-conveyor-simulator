@@ -1,145 +1,164 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Conveyor Simulator</title>
-
 <style>
-body {
-    background: #171717;
-    color: white;
-    font-family: Arial, sans-serif;
-    text-align: center;
+*{box-sizing:border-box}
+body{
+  margin:0;background:#15191f;color:#e8edf4;
+  font-family:Arial,sans-serif;text-align:center
 }
-
-h1 {
-    color: #00d084;
+header{padding:20px;color:#00d084}
+main{max-width:700px;margin:auto;padding:12px}
+.panel{
+  background:#222832;border-radius:14px;
+  padding:16px;margin:14px 0
 }
-
-.machine {
-    margin: 30px auto;
-    width: 90%;
-    max-width: 600px;
+.belt{
+  height:42px;background:repeating-linear-gradient(
+    90deg,#555 0 20px,#30343b 20px 40px);
+  border:3px solid #858b94;border-radius:5px;
+  position:relative;margin:15px 0
 }
-
-.belt {
-    height: 50px;
-    background: repeating-linear-gradient(
-        90deg, #555 0px, #555 20px,
-        #333 20px, #333 40px
-    );
-    border: 3px solid #888;
-    position: relative;
-    overflow: hidden;
+.belt:before,.belt:after{
+  content:"";position:absolute;top:-7px;
+  width:10px;height:48px;background:#999
 }
-
-.box {
-    width: 30px;
-    height: 30px;
-    background: orange;
-    position: absolute;
-    top: 10px;
-    left: 0;
+.belt:before{left:-8px}.belt:after{right:-8px}
+.item{
+  position:absolute;top:4px;left:0;
+  width:28px;height:28px;background:#ffb02e;
+  border:2px solid #ffe0a0;border-radius:4px
 }
-
-.sensor {
-    margin: 20px;
-    color: #888;
+.sensor{
+  display:inline-block;padding:8px 12px;
+  margin:5px;background:#343b46;border-radius:8px
 }
-
-button {
-    padding: 12px 25px;
-    margin: 8px;
-    border: none;
-    border-radius: 8px;
-    font-size: 16px;
+.on{color:#00e49a}.off{color:#aaa}
+button{
+  padding:12px 18px;margin:5px;border:0;
+  border-radius:9px;font-size:16px;font-weight:bold
 }
-
-.start { background: #00d084; }
-.stop { background: #ff4444; color: white; }
-.reset { background: #4488ff; color: white; }
+.start{background:#00c987}.stop{background:#f04452;color:white}
+.reset{background:#468bff;color:white}
+.auto{background:#9c6bff;color:white}
+#log{
+  text-align:left;background:#11151a;padding:12px;
+  border-radius:8px;height:130px;overflow:auto;
+  font-size:13px;color:#b9c6d6
+}
+small{color:#9ba8b8}
 </style>
 </head>
-
 <body>
-
+<header>
 <h1>Smart Conveyor Simulator</h1>
-<p>Industrial Electronics Project</p>
-
-<div class="machine">
-    <h3>Conveyor BT1</h3>
-
-    <div class="belt">
-        <div class="box" id="box"></div>
-    </div>
-
-    <div class="sensor" id="sensor">
-        Sensor L1: OFF
-    </div>
-
-    <h3 id="status">Machine STOPPED</h3>
-
-    <button class="start" onclick="start()">START</button>
-    <button class="stop" onclick="stop()">STOP</button>
-    <button class="reset" onclick="reset()">RESET</button>
+<p>Industrial Electronics Learning Project</p>
+</header>
+<main>
+<div class="panel">
+<h2>Conveyor System BT1–BT4</h2>
+<div id="belts"></div>
+<div id="sensors"></div>
+<p id="status">SYSTEM STOPPED</p>
+<button class="start" onclick="start()">START</button>
+<button class="stop" onclick="stop()">STOP</button>
+<button class="reset" onclick="reset()">RESET</button>
+<button class="auto" onclick="toggleAuto()">AUTO MODE</button>
+<p><small>Auto: BT1 đưa vật đến L1, BT2 chuyển đến L2,
+BT3 chuyển đến L3, BT4 đưa vật ra ngoài.</small></p>
 </div>
-
+<div class="panel">
+<h3>System Monitor</h3>
+<div id="log">System initialized.</div>
+</div>
+</main>
 <script>
-let position = 0;
-let running = false;
-let detected = false;
+const beltNames=["BT1","BT2","BT3","BT4"];
+const sensorNames=["L1","L2","L3"];
+let running=false,autoMode=false;
+let position=0,stage=0,lastTime=0;
+let sensorState=[false,false,false];
+let speeds=[0,0,0,0];
+const belts=document.getElementById("belts");
+const sensors=document.getElementById("sensors");
 
-function start() {
-    running = true;
-    document.getElementById("status").innerText =
-        "Machine RUNNING";
+beltNames.forEach((name,i)=>{
+  belts.innerHTML+=`
+  <h3>${name}</h3>
+  <div class="belt" id="belt${i}">
+  <div class="item" id="item${i}"></div></div>`;
+});
+sensorNames.forEach((name,i)=>{
+  sensors.innerHTML+=
+  `<span class="sensor" id="sensor${i}">${name}: OFF</span>`;
+});
+
+function log(msg){
+  const box=document.getElementById("log");
+  box.innerHTML=msg+"<br>"+box.innerHTML;
 }
-
-function stop() {
-    running = false;
-    document.getElementById("status").innerText =
-        "Machine STOPPED";
+function start(){
+  running=true;
+  speeds=autoMode?[1,0,0,0]:[1,1,1,1];
+  document.getElementById("status").innerText="SYSTEM RUNNING";
+  log("System started.");
 }
-
-function reset() {
-    running = false;
-    position = 0;
-    detected = false;
-
-    document.getElementById("box").style.left = "0px";
-    document.getElementById("sensor").innerText =
-        "Sensor L1: OFF";
-    document.getElementById("status").innerText =
-        "Machine STOPPED";
+function stop(){
+  running=false;speeds=[0,0,0,0];
+  document.getElementById("status").innerText="SYSTEM STOPPED";
+  log("Emergency stop activated.");
 }
-
-function update() {
-    if (running) {
-        position += 2;
-
-        if (position > 250) {
-            position = 0;
-            detected = false;
-        }
-
-        document.getElementById("box").style.left =
-            position + "px";
-
-        if (position > 150 && !detected) {
-            detected = true;
-
-            document.getElementById("sensor").innerText =
-                "Sensor L1: ON - OBJECT DETECTED";
-        }
+function reset(){
+  stop();position=0;stage=0;
+  sensorState=[false,false,false];
+  render();
+  log("System reset.");
+}
+function toggleAuto(){
+  autoMode=!autoMode;
+  document.getElementById("status").innerText=
+  autoMode?"AUTO MODE":"MANUAL MODE";
+  log(autoMode?"Auto mode enabled.":"Manual mode enabled.");
+}
+function render(){
+  beltNames.forEach((n,i)=>{
+    document.getElementById("item"+i).style.left=
+    Math.min(position,270)+"px";
+  });
+  sensorNames.forEach((n,i)=>{
+    const el=document.getElementById("sensor"+i);
+    el.innerText=n+": "+(sensorState[i]?"ON":"OFF");
+    el.style.color=sensorState[i]?"#00e49a":"#aaa";
+  });
+}
+function update(time){
+  if(running){
+    position+=0.06*(time-lastTime);
+    if(position>270){
+      position=0;
+      stage=(stage+1)%4;
+      log("Object transferred to stage "+(stage+1));
     }
-
-    requestAnimationFrame(update);
+    sensorState=[
+      position>80&&position<100,
+      position>160&&position<180,
+      position>230&&position<250
+    ];
+    if(autoMode){
+      speeds=[0,0,0,0];
+      speeds[stage]=1;
+    }
+  }
+  lastTime=time;
+  render();
+  requestAnimationFrame(update);
 }
-
-update();
+render();
+requestAnimationFrame(update);
 </script>
-
 </body>
 </html>
